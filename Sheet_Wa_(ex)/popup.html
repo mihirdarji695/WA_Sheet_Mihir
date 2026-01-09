@@ -1,51 +1,166 @@
 <!doctype html>
 <html lang="en">
+
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Sheet_WA Sender</title>
   <style>
-    :root { color-scheme: light dark; }
-    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; margin: 0; padding: 16px; width: 320px; }
-    h1 { font-size: 18px; margin: 0 0 12px; }
-    .field { margin-bottom: 12px; }
-    label { display: block; font-size: 12px; margin-bottom: 6px; color: #666; }
-    input[type=file] { width: 100%; }
-    button { width: 100%; padding: 10px; font-weight: 600; border: none; border-radius: 6px; background: #25D366; color: #fff; cursor: pointer; }
-    button:disabled { opacity: 0.6; cursor: not-allowed; }
-    .status { margin-top: 12px; font-size: 13px; min-height: 18px; }
-    .meta { font-size: 12px; color: #666; margin-top: 6px; }
+    :root {
+      color-scheme: light dark;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      margin: 0;
+      padding: 16px;
+      width: 320px;
+    }
+
+    h1 {
+      font-size: 18px;
+      margin: 0 0 12px;
+    }
+
+    h2 {
+      font-size: 16px;
+      margin: 0 0 10px;
+    }
+
+    .field {
+      margin-bottom: 12px;
+    }
+
+    label {
+      display: block;
+      font-size: 12px;
+      margin-bottom: 6px;
+      color: #666;
+    }
+
+    input[type=file],
+    input[type=text],
+    input[type=email],
+    input[type=password],
+    textarea {
+      width: 100%;
+      box-sizing: border-box;
+      margin-bottom: 8px;
+      padding: 8px;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+    }
+
+    button {
+      width: 100%;
+      padding: 10px;
+      font-weight: 600;
+      border: none;
+      border-radius: 6px;
+      background: #25D366;
+      color: #fff;
+      cursor: pointer;
+    }
+
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    button.secondary {
+      background: #f0f0f0;
+      color: #333;
+    }
+
+    .status {
+      margin-top: 12px;
+      font-size: 13px;
+      min-height: 18px;
+    }
+
+    .meta {
+      font-size: 12px;
+      color: #666;
+      margin-top: 6px;
+    }
+
+    .link {
+      color: #2563EB;
+      text-decoration: underline;
+      cursor: pointer;
+    }
+
+    .error {
+      color: #EF4444;
+      font-size: 12px;
+      margin-top: 4px;
+    }
+
+    .hidden {
+      display: none;
+    }
   </style>
 </head>
+
 <body>
-  <h1>Sheet_WA Sender</h1>
 
-  <div class="field">
-    <label for="csvInput">Upload CSV (columns: phone/mobile/number, message)</label>
-    <input id="csvInput" type="file" accept=".csv" />
+  <!-- Auth Section -->
+  <div id="auth-section">
+    <h2 id="auth-title">Login to SheetWA</h2>
+    <div class="field">
+      <input type="text" id="nameInput" placeholder="Full Name" class="hidden">
+      <input type="email" id="emailInput" placeholder="Email Address">
+      <input type="password" id="passwordInput" placeholder="Password">
+    </div>
+
+    <button id="authBtn">Login</button>
+    <div id="authError" class="error"></div>
+
+    <div style="margin-top: 10px; text-align: center; font-size: 13px;">
+      <span id="switchText">Don't have an account?</span>
+      <span id="toggleAuth" class="link">Register</span>
+    </div>
   </div>
 
-  <div class="field">
-    <label for="template">Message template (optional)</label>
-    <textarea id="template" rows="3" placeholder="Hi {{name}}, {{message}}"></textarea>
-    <div class="meta">Use any CSV header as {{column}}. If empty, uses the row's message.</div>
+  <!-- Main App Section -->
+  <div id="main-section" class="hidden">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+      <h1 style="margin:0;">Sheet_WA Sender</h1>
+      <button id="logoutBtn" style="width: auto; padding: 4px 8px; font-size: 12px; background: #666;">Logout</button>
+    </div>
+
+    <div class="field">
+      <label for="csvInput">1. Upload CSV (columns: phone, name)</label>
+      <input id="csvInput" type="file" accept=".csv" />
+    </div>
+
+    <div class="field">
+      <label for="template">2. Message template</label>
+      <textarea id="template" rows="3" placeholder="Hi {{name}}, check this out!"></textarea>
+      <div class="meta">Use {{column}} placeholders.</div>
+    </div>
+
+    <div class="field">
+      <label>Settings</label>
+      <div style="display: flex; gap: 10px; align-items: center;">
+        <input type="number" id="delayInput" value="3000" min="500" style="width: 80px;">
+        <span>ms delay</span>
+      </div>
+      <div style="margin-top: 5px;">
+        <label style="display: inline-flex; align-items: center; gap: 6px;">
+          <input type="checkbox" id="autoSendChk" style="width: auto; margin: 0;">
+          Auto-click Send button
+        </label>
+      </div>
+    </div>
+
+    <button id="startBtn" disabled>Start Sending</button>
+
+    <div id="status" class="status">Ready</div>
+    <div id="meta" class="meta"></div>
   </div>
-
-  <div class="field">
-    <label for="delayInput">Delay between messages (ms)</label>
-    <input id="delayInput" type="number" min="0" step="500" value="3000" />
-  </div>
-
-  <div class="field">
-    <label><input id="autoSendChk" type="checkbox" /> Auto-send and move to next</label>
-    <div class="meta">Tries to click WhatsApp's send button and then proceeds.</div>
-  </div>
-
-  <button id="startBtn" disabled>Start</button>
-
-  <div id="status" class="status">Waiting for CSV…</div>
-  <div id="meta" class="meta"></div>
 
   <script src="popup.js"></script>
 </body>
+
 </html>

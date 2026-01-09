@@ -1,7 +1,23 @@
+const API_URL = 'http://localhost:5000/api';
 const DEFAULT_DELAY_MS = 3000;
 let SEND_DELAY_MS = DEFAULT_DELAY_MS;
 
+// DOM Elements
 const els = {
+  // Auth
+  authSection: document.getElementById('auth-section'),
+  authTitle: document.getElementById('auth-title'),
+  nameInput: document.getElementById('nameInput'),
+  emailInput: document.getElementById('emailInput'),
+  passwordInput: document.getElementById('passwordInput'),
+  authBtn: document.getElementById('authBtn'),
+  authError: document.getElementById('authError'),
+  toggleAuth: document.getElementById('toggleAuth'),
+  switchText: document.getElementById('switchText'),
+
+  // Main
+  mainSection: document.getElementById('main-section'),
+  logoutBtn: document.getElementById('logoutBtn'),
   input: document.getElementById('csvInput'),
   start: document.getElementById('startBtn'),
   status: document.getElementById('status'),
@@ -11,18 +27,134 @@ const els = {
   auto: document.getElementById('autoSendChk'),
 };
 
+// State
 let dataset = [];
 let isSending = false;
+let authToken = null;
+let isRegisterMode = false;
+
+// ----------------------
+// Auth Logic
+// ----------------------
+
+function toggleAuthMode() {
+  isRegisterMode = !isRegisterMode;
+  if (isRegisterMode) {
+    els.authTitle.textContent = 'Register for SheetWA';
+    els.authBtn.textContent = 'Register';
+    els.nameInput.classList.remove('hidden');
+    els.switchText.textContent = 'Already have an account?';
+    els.toggleAuth.textContent = 'Login';
+  } else {
+    els.authTitle.textContent = 'Login to SheetWA';
+    els.authBtn.textContent = 'Login';
+    els.nameInput.classList.add('hidden');
+    els.switchText.textContent = "Don't have an account?";
+    els.toggleAuth.textContent = 'Register';
+  }
+  els.authError.textContent = '';
+}
+
+function showMainUI() {
+  els.authSection.classList.add('hidden');
+  els.mainSection.classList.remove('hidden');
+}
+
+function showAuthUI() {
+  els.mainSection.classList.add('hidden');
+  els.authSection.classList.remove('hidden');
+}
+
+function checkAuth() {
+  chrome.storage.local.get(['sheetwa_token'], (result) => {
+    if (result.sheetwa_token) {
+      authToken = result.sheetwa_token;
+      showMainUI();
+    } else {
+      showAuthUI();
+    }
+  });
+}
+
+async function handleAuth() {
+  const email = els.emailInput.value.trim();
+  const password = els.passwordInput.value.trim();
+  const name = els.nameInput.value.trim();
+
+  if (!email || !password) {
+    els.authError.textContent = 'Please fill in email and password.';
+    return;
+  }
+  if (isRegisterMode && !name) {
+    els.authError.textContent = 'Please enter your name.';
+    return;
+  }
+
+  els.authBtn.disabled = true;
+  els.authBtn.textContent = 'Processing...';
+  els.authError.textContent = '';
+
+  try {
+    const endpoint = isRegisterMode ? '/auth/register' : '/auth/login';
+    const payload = { email, password };
+    if (isRegisterMode) payload.name = name;
+
+    const res = await fetch(`${API_URL}${endpoint}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+
+    const data = await res.json();
+
+    if (!res.ok) {
+      throw new Error(data.message || 'Authentication failed');
+    }
+
+    // Success
+    authToken = data.token;
+    chrome.storage.local.set({ sheetwa_token: authToken });
+    showMainUI();
+
+    // Clear inputs
+    els.emailInput.value = '';
+    els.passwordInput.value = '';
+    els.nameInput.value = '';
+    els.authBtn.disabled = false;
+    els.authBtn.textContent = isRegisterMode ? 'Register' : 'Login';
+
+  } catch (err) {
+    els.authError.textContent = err.message;
+    els.authBtn.disabled = false;
+    els.authBtn.textContent = isRegisterMode ? 'Register' : 'Login';
+  }
+}
+
+// Event Listeners for Auth
+els.toggleAuth.addEventListener('click', toggleAuthMode);
+els.authBtn.addEventListener('click', handleAuth);
+els.logoutBtn.addEventListener('click', () => {
+  chrome.storage.local.remove('sheetwa_token');
+  authToken = null;
+  showAuthUI();
+});
+
+// Initialize
+checkAuth();
+
+
+// ----------------------
+// CSV & Sender Logic
+// ----------------------
 
 function updateStatus(text) {
   els.status.textContent = text;
 }
-
 function updateMeta(text) {
   els.meta.textContent = text || '';
 }
 
-// Restore last status if popup reopens
+// Restore last status
 chrome.storage?.local?.get(['sheetwa_status', 'sheetwa_meta'], data => {
   if (data) {
     if (data.sheetwa_status) updateStatus(data.sheetwa_status);
@@ -30,7 +162,7 @@ chrome.storage?.local?.get(['sheetwa_status', 'sheetwa_meta'], data => {
   }
 });
 
-// Live updates from background while popup is open
+// Live updates
 chrome.runtime.onMessage.addListener((msg) => {
   if (!msg || !msg.type) return;
   if (msg.type === 'STATUS') {
@@ -44,6 +176,7 @@ chrome.runtime.onMessage.addListener((msg) => {
   }
 });
 
+// CSV Parsing
 function stripBOM(text) {
   return text.charCodeAt(0) === 0xFEFF ? text.slice(1) : text;
 }
@@ -87,97 +220,26 @@ function parseCSV(text) {
   return out;
 }
 
-function getPhone(obj) {
-  const keys = ['phone', 'mobile', 'number'];
-  for (const k of keys) {
-    if (obj[k]) return obj[k];
-  }
-  return '';
-}
-
-function normalizePhone(input) {
-  return String(input || '').replace(/\D+/g, '');
-}
-
-function encodeMessage(msg) {
-  return encodeURIComponent(String(msg || ''));
-}
-
-function renderTemplate(tpl, row) {
-  const base = String(tpl || '').trim();
-  if (!base) return String(row['message'] || '');
-  return base.replace(/\{\{\s*([\w.-]+)\s*\}\}/g, (_, key) => {
-    const v = row[String(key).toLowerCase()];
-    return v != null ? String(v) : '';
-  });
-}
-
-function delay(ms) {
-  return new Promise(resolve => setTimeout(resolve, ms));
-}
-
-function getActiveTabId() {
-  return new Promise(resolve => {
-    chrome.tabs.query({ active: true, currentWindow: true }, tabs => {
-      resolve(tabs && tabs[0] ? tabs[0].id : undefined);
-    });
-  });
-}
-
-function navigateInTab(tabId, url) {
-  return new Promise(resolve => {
-    if (!tabId) return resolve();
-    chrome.tabs.update(tabId, { url, active: true }, () => resolve());
-  });
-}
-
-async function autoSendInTab(tabId) {
-  const results = await chrome.scripting.executeScript({
-    target: { tabId },
-    func: () => {
-      const sleep = ms => new Promise(r => setTimeout(r, ms));
-      async function trySend() {
-        // Focus composer if present
-        const composer = document.querySelector('[contenteditable="true"]');
-        if (composer) composer.focus();
-        // Prefer explicit send button
-        for (let i = 0; i < 40; i++) {
-          const btn = document.querySelector('button[aria-label="Send"]')
-            || document.querySelector('[data-icon="send"]');
-          if (btn) {
-            btn.click();
-            await sleep(500);
-            return true;
-          }
-          await sleep(500);
-        }
-        // Fallback: press Enter in composer
-        if (composer) {
-          composer.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', bubbles: true }));
-          composer.dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter', code: 'Enter', bubbles: true }));
-          await sleep(500);
-          return true;
-        }
-        return false;
-      }
-      return trySend();
-    }
-  });
-  return Array.isArray(results) && results[0]?.result === true;
-}
-
 async function startSending() {
   if (isSending) return;
   isSending = true;
   els.start.disabled = true;
+
   const tpl = els.template.value.trim();
   SEND_DELAY_MS = parseInt(els.delay.value, 10) || DEFAULT_DELAY_MS;
   const auto = !!els.auto.checked;
-  const tabId = await getActiveTabId();
+
+  // Get active tab
+  const tabId = await new Promise(resolve => {
+    chrome.tabs.query({ active: true, currentWindow: true }, tabs => {
+      resolve(tabs && tabs[0] ? tabs[0].id : undefined);
+    });
+  });
+
   chrome.runtime.sendMessage({
     type: 'START_SENDING',
     dataset,
-    options: { tpl, delayMs: SEND_DELAY_MS, auto, tabId }
+    options: { tpl, delayMs: SEND_DELAY_MS, auto, tabId, token: authToken } // Passing token for logging
   }, (resp) => {
     if (!resp || !resp.ok) {
       updateStatus('Failed to start');
@@ -189,6 +251,7 @@ async function startSending() {
   });
 }
 
+// Input Handlers
 els.input.addEventListener('change', () => {
   const file = els.input.files?.[0];
   if (!file) return;
