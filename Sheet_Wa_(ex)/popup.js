@@ -7,6 +7,7 @@ const els = {
   // Auth
   authSection: document.getElementById('auth-section'),
   authTitle: document.getElementById('auth-title'),
+  nameGroup: document.getElementById('nameGroup'), // Changed from nameInput direct access for visibility toggle
   nameInput: document.getElementById('nameInput'),
   emailInput: document.getElementById('emailInput'),
   passwordInput: document.getElementById('passwordInput'),
@@ -17,8 +18,10 @@ const els = {
 
   // Main
   mainSection: document.getElementById('main-section'),
+  userControls: document.getElementById('user-controls'), // New header controls
   logoutBtn: document.getElementById('logoutBtn'),
   input: document.getElementById('csvInput'),
+  fileNameDisplay: document.getElementById('fileNameDisplay'), // New label text
   start: document.getElementById('startBtn'),
   status: document.getElementById('status'),
   meta: document.getElementById('meta'),
@@ -40,17 +43,17 @@ let isRegisterMode = false;
 function toggleAuthMode() {
   isRegisterMode = !isRegisterMode;
   if (isRegisterMode) {
-    els.authTitle.textContent = 'Register for SheetWA';
-    els.authBtn.textContent = 'Register';
-    els.nameInput.classList.remove('hidden');
+    els.authTitle.textContent = 'Create Account';
+    els.authBtn.textContent = 'Sign Up';
+    els.nameGroup.classList.remove('hidden'); // Toggle the container group
     els.switchText.textContent = 'Already have an account?';
-    els.toggleAuth.textContent = 'Login';
+    els.toggleAuth.textContent = 'Sign In';
   } else {
-    els.authTitle.textContent = 'Login to SheetWA';
-    els.authBtn.textContent = 'Login';
-    els.nameInput.classList.add('hidden');
+    els.authTitle.textContent = 'Welcome Back';
+    els.authBtn.textContent = 'Sign In';
+    els.nameGroup.classList.add('hidden'); // Toggle the container group
     els.switchText.textContent = "Don't have an account?";
-    els.toggleAuth.textContent = 'Register';
+    els.toggleAuth.textContent = 'Create one';
   }
   els.authError.textContent = '';
 }
@@ -58,10 +61,12 @@ function toggleAuthMode() {
 function showMainUI() {
   els.authSection.classList.add('hidden');
   els.mainSection.classList.remove('hidden');
+  if (els.userControls) els.userControls.classList.remove('hidden');
 }
 
 function showAuthUI() {
   els.mainSection.classList.add('hidden');
+  if (els.userControls) els.userControls.classList.add('hidden');
   els.authSection.classList.remove('hidden');
 }
 
@@ -149,6 +154,12 @@ checkAuth();
 
 function updateStatus(text) {
   els.status.textContent = text;
+  // Show status container if text is meaningful
+  const container = document.getElementById('status-container');
+  if (container) {
+    if (text && text !== 'Ready') container.classList.remove('hidden');
+    else container.classList.add('hidden');
+  }
 }
 function updateMeta(text) {
   els.meta.textContent = text || '';
@@ -254,7 +265,13 @@ async function startSending() {
 // Input Handlers
 els.input.addEventListener('change', () => {
   const file = els.input.files?.[0];
-  if (!file) return;
+  if (!file) {
+    if (els.fileNameDisplay) els.fileNameDisplay.textContent = 'Click to upload CSV';
+    return;
+  }
+
+  if (els.fileNameDisplay) els.fileNameDisplay.textContent = file.name;
+
   const reader = new FileReader();
   reader.onload = () => {
     try {

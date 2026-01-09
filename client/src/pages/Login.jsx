@@ -26,30 +26,43 @@ const Login = () => {
     };
 
     return (
-        <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: '#F3F4F6' }}>
-            <div style={{ backgroundColor: 'white', padding: '2rem', borderRadius: '1rem', width: '100%', maxWidth: '400px', boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)' }}>
-                <h2 className="text-2xl font-bold text-center mb-6">Login to SheetWA</h2>
+        <div className="min-h-screen flex items-center justify-center p-4" style={{ backgroundColor: '#F8FAFC' }}>
+            <div className="card w-full" style={{ maxWidth: '400px', padding: '2rem' }}>
+                <div className="text-center mb-8">
+                    <div style={{ width: '40px', height: '40px', backgroundColor: 'var(--primary)', borderRadius: '8px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', color: 'white', fontWeight: 'bold', fontSize: '1.2rem', marginBottom: '1rem' }}>S</div>
+                    <h2 className="text-2xl font-bold">Welcome Back</h2>
+                    <p className="text-gray text-sm mt-2">Sign in to your SheetWA account</p>
+                </div>
 
-                {error && <div style={{ backgroundColor: '#FEE2E2', color: '#DC2626', padding: '0.75rem', borderRadius: '0.5rem', marginBottom: '1rem', fontSize: '0.875rem' }}>{error}</div>}
+                {error && (
+                    <div className="mb-4 p-3 bg-red-50 text-red-600 text-sm rounded-md border border-red-100 flex items-center gap-2">
+                        {error}
+                    </div>
+                )}
 
-                <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                <form onSubmit={handleSubmit} className="flex flex-col gap-4">
                     <div>
-                        <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: '500' }}>Email</label>
+                        <label className="label">Email Address</label>
                         <input
                             type="email"
                             required
-                            style={{ width: '100%', padding: '0.75rem', borderRadius: '0.5rem', border: '1px solid #D1D5DB' }}
+                            className="input"
+                            placeholder="name@company.com"
                             value={email}
                             onChange={(e) => setEmail(e.target.value)}
                         />
                     </div>
 
                     <div>
-                        <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: '500' }}>Password</label>
+                        <div className="flex justify-between items-center mb-1">
+                            <label className="label mb-0">Password</label>
+                            <a href="#" className="text-xs text-primary font-medium hover:underline">Forgot password?</a>
+                        </div>
                         <input
                             type="password"
                             required
-                            style={{ width: '100%', padding: '0.75rem', borderRadius: '0.5rem', border: '1px solid #D1D5DB' }}
+                            className="input"
+                            placeholder="••••••••"
                             value={password}
                             onChange={(e) => setPassword(e.target.value)}
                         />
@@ -58,15 +71,14 @@ const Login = () => {
                     <button
                         type="submit"
                         disabled={isSubmitting}
-                        className="btn btn-primary w-full"
-                        style={{ marginTop: '0.5rem' }}
+                        className="btn btn-primary w-full mt-2"
                     >
-                        {isSubmitting ? 'Logging in...' : 'Login'}
+                        {isSubmitting ? 'Signing In...' : 'Sign In'}
                     </button>
                 </form>
 
-                <p className="text-center mt-4 text-gray">
-                    Don't have an account? <Link to="/signup" className="text-primary hover:underline">Sign up</Link>
+                <p className="text-center mt-6 text-sm text-gray">
+                    Don't have an account? <Link to="/signup" className="text-primary font-medium hover:underline">Sign up</Link>
                 </p>
             </div>
         </div>

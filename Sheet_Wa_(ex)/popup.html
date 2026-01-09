@@ -4,161 +4,130 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Sheet_WA Sender</title>
-  <style>
-    :root {
-      color-scheme: light dark;
-    }
-
-    body {
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
-      margin: 0;
-      padding: 16px;
-      width: 320px;
-    }
-
-    h1 {
-      font-size: 18px;
-      margin: 0 0 12px;
-    }
-
-    h2 {
-      font-size: 16px;
-      margin: 0 0 10px;
-    }
-
-    .field {
-      margin-bottom: 12px;
-    }
-
-    label {
-      display: block;
-      font-size: 12px;
-      margin-bottom: 6px;
-      color: #666;
-    }
-
-    input[type=file],
-    input[type=text],
-    input[type=email],
-    input[type=password],
-    textarea {
-      width: 100%;
-      box-sizing: border-box;
-      margin-bottom: 8px;
-      padding: 8px;
-      border: 1px solid #ccc;
-      border-radius: 4px;
-    }
-
-    button {
-      width: 100%;
-      padding: 10px;
-      font-weight: 600;
-      border: none;
-      border-radius: 6px;
-      background: #25D366;
-      color: #fff;
-      cursor: pointer;
-    }
-
-    button:disabled {
-      opacity: 0.6;
-      cursor: not-allowed;
-    }
-
-    button.secondary {
-      background: #f0f0f0;
-      color: #333;
-    }
-
-    .status {
-      margin-top: 12px;
-      font-size: 13px;
-      min-height: 18px;
-    }
-
-    .meta {
-      font-size: 12px;
-      color: #666;
-      margin-top: 6px;
-    }
-
-    .link {
-      color: #2563EB;
-      text-decoration: underline;
-      cursor: pointer;
-    }
-
-    .error {
-      color: #EF4444;
-      font-size: 12px;
-      margin-top: 4px;
-    }
-
-    .hidden {
-      display: none;
-    }
-  </style>
+  <title>SheetWA</title>
+  <link rel="stylesheet" href="popup.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 </head>
 
 <body>
 
-  <!-- Auth Section -->
-  <div id="auth-section">
-    <h2 id="auth-title">Login to SheetWA</h2>
-    <div class="field">
-      <input type="text" id="nameInput" placeholder="Full Name" class="hidden">
-      <input type="email" id="emailInput" placeholder="Email Address">
-      <input type="password" id="passwordInput" placeholder="Password">
+  <!-- Header -->
+  <header class="header">
+    <div class="brand">
+      <div class="brand-icon">S</div>
+      <span>SheetWA</span>
     </div>
-
-    <button id="authBtn">Login</button>
-    <div id="authError" class="error"></div>
-
-    <div style="margin-top: 10px; text-align: center; font-size: 13px;">
-      <span id="switchText">Don't have an account?</span>
-      <span id="toggleAuth" class="link">Register</span>
+    <div id="user-controls" class="hidden">
+      <button id="logoutBtn" class="btn btn-secondary btn-sm">Logout</button>
     </div>
-  </div>
+  </header>
 
-  <!-- Main App Section -->
-  <div id="main-section" class="hidden">
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
-      <h1 style="margin:0;">Sheet_WA Sender</h1>
-      <button id="logoutBtn" style="width: auto; padding: 4px 8px; font-size: 12px; background: #666;">Logout</button>
-    </div>
+  <div class="container">
 
-    <div class="field">
-      <label for="csvInput">1. Upload CSV (columns: phone, name)</label>
-      <input id="csvInput" type="file" accept=".csv" />
-    </div>
+    <!-- Auth Section -->
+    <div id="auth-section" class="card">
+      <h2 id="auth-title" class="section-title" style="font-size: 16px; margin-bottom: 16px; text-transform: none;">
+        Welcome Back</h2>
 
-    <div class="field">
-      <label for="template">2. Message template</label>
-      <textarea id="template" rows="3" placeholder="Hi {{name}}, check this out!"></textarea>
-      <div class="meta">Use {{column}} placeholders.</div>
-    </div>
-
-    <div class="field">
-      <label>Settings</label>
-      <div style="display: flex; gap: 10px; align-items: center;">
-        <input type="number" id="delayInput" value="3000" min="500" style="width: 80px;">
-        <span>ms delay</span>
+      <div class="form-group hidden" id="nameGroup">
+        <label for="nameInput">Full Name</label>
+        <input type="text" id="nameInput" placeholder="John Doe">
       </div>
-      <div style="margin-top: 5px;">
-        <label style="display: inline-flex; align-items: center; gap: 6px;">
-          <input type="checkbox" id="autoSendChk" style="width: auto; margin: 0;">
-          Auto-click Send button
-        </label>
+
+      <div class="form-group">
+        <label for="emailInput">Email Address</label>
+        <input type="email" id="emailInput" placeholder="name@company.com">
+      </div>
+
+      <div class="form-group">
+        <label for="passwordInput">Password</label>
+        <input type="password" id="passwordInput" placeholder="••••••••">
+      </div>
+
+      <button id="authBtn" class="btn btn-primary mb-2">Sign In</button>
+      <div id="authError" class="text-error text-center"></div>
+
+      <div class="auth-footer">
+        <span id="switchText">Don't have an account?</span>
+        <a id="toggleAuth" class="link">Create one</a>
       </div>
     </div>
 
-    <button id="startBtn" disabled>Start Sending</button>
+    <!-- Main App Section -->
+    <div id="main-section" class="hidden">
 
-    <div id="status" class="status">Ready</div>
-    <div id="meta" class="meta"></div>
+      <!-- Step 1: Upload -->
+      <div class="card">
+        <div class="section-title">
+          <span>1. Recipients</span>
+          <span class="text-muted" style="font-size: 10px;">.csv</span>
+        </div>
+        <div class="file-upload-wrapper">
+          <label for="csvInput" class="file-input-label">
+            <span id="fileNameDisplay">Click to upload CSV</span>
+          </label>
+          <input id="csvInput" type="file" accept=".csv" style="display: none;">
+        </div>
+        <div id="meta" class="meta-info"></div>
+      </div>
+
+      <!-- Step 2: Message -->
+      <div class="card">
+        <div class="section-title">
+          <span>2. Message</span>
+          <span class="text-muted" style="font-size: 10px;">supports {{variables}}</span>
+        </div>
+        <textarea id="template" placeholder="Hello {{name}}, checking in on your order..."
+          spellcheck="false"></textarea>
+      </div>
+
+      <!-- Step 3: Settings & Send -->
+      <div class="card">
+        <div class="section-title">3. Settings</div>
+        <div class="settings-grid mb-4">
+          <div>
+            <label class="toggle-label" title="Auto-click send button">
+              <input type="checkbox" id="autoSendChk" checked>
+              <span>Auto Send</span>
+            </label>
+          </div>
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <input type="number" id="delayInput" value="3000" min="500" style="width: 60px; padding: 6px;">
+            <span style="font-size: 12px; color: var(--text-muted);">ms delay</span>
+          </div>
+        </div>
+
+        <button id="startBtn" class="btn btn-primary" disabled>
+          Start Campaign
+        </button>
+      </div>
+
+      <!-- Status Bar -->
+      <div id="status-container" class="status-bar hidden">
+        <div style="width: 8px; height: 8px; background: #3730A3; border-radius: 50%; animation: pulse 1s infinite;">
+        </div>
+        <div id="status">Ready</div>
+      </div>
+
+    </div>
+
   </div>
+
+  <style>
+    @keyframes pulse {
+      0% {
+        opacity: 1;
+      }
+
+      50% {
+        opacity: 0.5;
+      }
+
+      100% {
+        opacity: 1;
+      }
+    }
+  </style>
 
   <script src="popup.js"></script>
 </body>
