@@ -1,11 +1,18 @@
 import React, { useState } from 'react';
 import Header from '../components/Header';
 import { Link } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
 
 const Tools = () => {
+    const { user } = useAuth();
+    const token = user?.token;
     const [phone, setPhone] = useState('');
     const [message, setMessage] = useState('');
     const [generatedLink, setGeneratedLink] = useState('');
+    const [bulkText, setBulkText] = useState('');
+    const [recipients, setRecipients] = useState('');
+    const [queuedCount, setQueuedCount] = useState(null);
+    const [queueLoading, setQueueLoading] = useState(false);
 
     const generateLink = (e) => {
         e.preventDefault();
@@ -22,6 +29,33 @@ const Tools = () => {
     const copyToClipboard = () => {
         navigator.clipboard.writeText(generatedLink);
         alert('Link copied!');
+    };
+
+    const queueBulkMessages = async () => {
+        if (!token) {
+            alert('Please login to queue messages');
+            return;
+        }
+        const list = recipients.split(/\r?\n/).map(r => r.trim()).filter(Boolean);
+        if (!bulkText || list.length === 0) {
+            alert('Enter message and recipients');
+            return;
+        }
+        setQueueLoading(true);
+        try {
+            const messages = list.map(r => ({ recipient: r, text: bulkText }));
+            const res = await fetch('/api/messages/queue', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+                body: JSON.stringify({ messages })
+            });
+            const data = await res.json();
+            setQueuedCount(data.count || 0);
+        } catch (e) {
+            alert('Queue failed');
+        } finally {
+            setQueueLoading(false);
+        }
     };
 
     return (
@@ -81,14 +115,49 @@ const Tools = () => {
                         )}
                     </div>
 
-                    {/* Coming Soon Tool */}
-                    <div style={{ backgroundColor: 'white', padding: '2rem', borderRadius: '1rem', border: '1px solid #E5E7EB', opacity: 0.7, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center' }}>
-                        <div className="p-4 bg-gray-100 rounded-full mb-4">
-                            <span className="text-2xl">🚧</span>
+                    {/* Bulk Messaging Queue */}
+                    <div style={{ backgroundColor: 'white', padding: '2rem', borderRadius: '1rem', border: '1px solid #E5E7EB' }}>
+                        <div className="flex items-center gap-4 mb-4">
+                            <div className="p-2 bg-green-100 rounded-lg text-primary">
+                                📤
+                            </div>
+                            <h2 className="text-xl font-bold">Bulk Messaging Queue</h2>
                         </div>
-                        <h2 className="text-xl font-bold mb-2">Number Validator</h2>
-                        <p className="text-gray">Check if a phone number exists on WhatsApp.</p>
-                        <div className="mt-4 px-3 py-1 bg-yellow-100 text-yellow-800 rounded-full text-xs font-bold uppercase">Coming Soon</div>
+                        <p className="text-gray mb-6">Queue messages for your Chrome extension to send via WhatsApp Web.</p>
+
+                        <div className="flex flex-col gap-4">
+                            <div>
+                                <label className="block mb-2 font-medium">Message Text</label>
+                                <textarea
+                                    placeholder="Hi, this is a bulk message..."
+                                    className="w-full p-2 border rounded"
+                                    value={bulkText}
+                                    onChange={e => setBulkText(e.target.value)}
+                                    rows={4}
+                                />
+                            </div>
+
+                            <div>
+                                <label className="block mb-2 font-medium">Recipients (one per line)</label>
+                                <textarea
+                                    placeholder="919876543210\n919876543211\n..."
+                                    className="w-full p-2 border rounded"
+                                    value={recipients}
+                                    onChange={e => setRecipients(e.target.value)}
+                                    rows={8}
+                                />
+                            </div>
+
+                            <button onClick={queueBulkMessages} className="btn btn-primary w-full" disabled={queueLoading}>
+                                {queueLoading ? 'Queuing...' : 'Queue Messages'}
+                            </button>
+
+                            {queuedCount !== null && (
+                                <div className="mt-4 p-3 bg-gray-50 rounded border border-gray-200">
+                                    <p className="text-sm text-gray">Queued {queuedCount} messages. Open WhatsApp Web and your extension will send them.</p>
+                                </div>
+                            )}
+                        </div>
                     </div>
                 </div>
             </div>
