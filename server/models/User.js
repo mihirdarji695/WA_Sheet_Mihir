@@ -23,6 +23,10 @@ const userSchema = new mongoose.Schema({
 
 // Encrypt password before saving
 userSchema.pre('save', async function (next) {
+    // Normalize email for consistency and uniqueness
+    if (this.isModified('email') && typeof this.email === 'string') {
+        this.email = this.email.toLowerCase().trim();
+    }
     if (!this.isModified('password')) {
         next();
     }

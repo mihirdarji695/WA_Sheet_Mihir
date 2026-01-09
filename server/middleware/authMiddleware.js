@@ -14,7 +14,11 @@ const protect = async (req, res, next) => {
             token = req.headers.authorization.split(' ')[1];
             const decoded = jwt.verify(token, process.env.JWT_SECRET);
 
-            if (mongoose.connection.readyState !== 1) {
+            const useMock = (typeof process.env.USE_MOCK !== 'undefined')
+                ? process.env.USE_MOCK === 'true'
+                : mongoose.connection.readyState !== 1;
+
+            if (useMock) {
                 // Mock Mode
                 req.user = users.find(u => u._id === decoded.id);
                 if (!req.user) throw new Error('User not found in mock DB');
@@ -26,8 +30,14 @@ const protect = async (req, res, next) => {
 
             next();
         } catch (error) {
-            console.error(error);
-            res.status(401).json({ message: 'Not authorized, token failed' });
+            if (error.name === 'TokenExpiredError') {
+                return res.status(401).json({ message: 'Token expired' });
+            }
+            if (error.name === 'JsonWebTokenError') {
+                return res.status(401).json({ message: 'Invalid token' });
+            }
+            console.error('protect middleware error:', error);
+            res.status(401).json({ message: 'Not authorized' });
         }
     } else {
         res.status(401).json({ message: 'Not authorized, no token' });

@@ -3,22 +3,54 @@ const User = require('../models/User');
 const mongoose = require('mongoose');
 const { users } = require('../utils/mockData');
 const { v4: uuidv4 } = require('uuid');
+const bcrypt = require('bcryptjs');
+const Joi = require('joi');
 
 const generateToken = (id) => {
+    const expiresIn = process.env.JWT_EXPIRES_IN || '1h';
     return jwt.sign({ id }, process.env.JWT_SECRET, {
-        expiresIn: '30d',
+        expiresIn,
     });
 };
 
-exports.registerUser = async (req, res) => {
-    const { name, email, password } = req.body;
+const useMockMode = () => {
+    // Respect explicit env first; fallback to connection state only if undefined
+    if (typeof process.env.USE_MOCK !== 'undefined') {
+        return process.env.USE_MOCK === 'true';
+    }
+    return mongoose.connection.readyState !== 1;
+};
 
-    // Mock Mode Fallback
-    if (mongoose.connection.readyState !== 1) {
+const registerSchema = Joi.object({
+    name: Joi.string().min(2).max(64).required(),
+    email: Joi.string().email().required(),
+    password: Joi.string().min(8).max(128).required(),
+});
+
+const loginSchema = Joi.object({
+    email: Joi.string().email().required(),
+    password: Joi.string().min(8).max(128).required(),
+});
+
+exports.registerUser = async (req, res) => {
+    // Validate input
+    const { error, value } = registerSchema.validate(req.body, { abortEarly: false, stripUnknown: true });
+    if (error) {
+        return res.status(400).json({ message: 'Validation failed', details: error.details.map(d => d.message) });
+    }
+
+    const name = value.name;
+    const email = value.email.toLowerCase().trim();
+    const password = value.password;
+
+    // Mock Mode (explicit or fallback)
+    if (useMockMode()) {
         const userExists = users.find(u => u.email === email);
         if (userExists) return res.status(400).json({ message: 'User already exists' });
 
-        const user = { _id: uuidv4(), name, email, password };
+        const salt = await bcrypt.genSalt(10);
+        const hashed = await bcrypt.hash(password, salt);
+        const user = { _id: uuidv4(), name, email, password: hashed };
         users.push(user);
         return res.status(201).json({
             _id: user._id,
@@ -52,17 +84,25 @@ exports.registerUser = async (req, res) => {
             res.status(400).json({ message: 'Invalid user data' });
         }
     } catch (error) {
-        res.status(500).json({ message: error.message });
+        console.error('registerUser error:', error);
+        res.status(500).json({ message: 'Server error' });
     }
 };
 
 exports.loginUser = async (req, res) => {
-    const { email, password } = req.body;
+    // Validate input
+    const { error, value } = loginSchema.validate(req.body, { abortEarly: false, stripUnknown: true });
+    if (error) {
+        return res.status(400).json({ message: 'Validation failed', details: error.details.map(d => d.message) });
+    }
 
-    // Mock Mode Fallback
-    if (mongoose.connection.readyState !== 1) {
+    const email = value.email.toLowerCase().trim();
+    const password = value.password;
+
+    // Mock Mode (explicit or fallback)
+    if (useMockMode()) {
         const user = users.find(u => u.email === email);
-        if (user && user.password === password) {
+        if (user && (await bcrypt.compare(password, user.password))) {
             return res.json({
                 _id: user._id,
                 name: user.name,
@@ -87,6 +127,7 @@ exports.loginUser = async (req, res) => {
             res.status(401).json({ message: 'Invalid email or password' });
         }
     } catch (error) {
-        res.status(500).json({ message: error.message });
+        console.error('loginUser error:', error);
+        res.status(500).json({ message: 'Server error' });
     }
 };
