@@ -73,8 +73,8 @@ function renderTemplate(tpl, row) {
 }
 
 function broadcast(status, meta) {
-  chrome.runtime.sendMessage({ type: 'STATUS', status, meta }).catch(() => {});
-  chrome.storage.local.set({ sheetwa_status: status, sheetwa_meta: meta }).catch(() => {});
+  chrome.runtime.sendMessage({ type: 'STATUS', status, meta }).catch(() => { });
+  chrome.storage.local.set({ sheetwa_status: status, sheetwa_meta: meta }).catch(() => { });
 }
 
 async function runSending(dataset, options) {
@@ -102,9 +102,37 @@ async function runSending(dataset, options) {
     if (!phone || !message) continue;
     const text = encodeMessage(message);
     const url = `https://web.whatsapp.com/send?phone=${phone}&text=${text}`;
+    // Sent success
     sent += 1;
     broadcast(`Sending to ${phone} (${sent}/${total})`, `Processed ${i + 1}/${total}`);
     await navigateInTab(tabId, url);
+
+    // Call Backend Log
+    try {
+      const tokenObj = await chrome.storage.local.get('sheetwa_token');
+      if (tokenObj && tokenObj.sheetwa_token) {
+        fetch('http://localhost:5000/api/usage/log', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${tokenObj.sheetwa_token}`
+          },
+          body: JSON.stringify({
+            action: 'extension_send',
+            recipient: phone,
+            status: 'sent',
+            messageText: message,
+            clientMeta: {
+              timestamp: Date.now(),
+              source: 'SheetWa Extension'
+            }
+          })
+        }).catch(err => console.error('Log failed', err));
+      }
+    } catch (e) {
+      console.error('Error logging to backend', e);
+    }
+
     if (auto) {
       try {
         await delay(1000);
@@ -118,7 +146,7 @@ async function runSending(dataset, options) {
     }
   }
   broadcast('Done', `Processed ${total} row(s). Sent ${sent}.`);
-  chrome.runtime.sendMessage({ type: 'DONE', meta: `Processed ${total} row(s). Sent ${sent}.` }).catch(() => {});
+  chrome.runtime.sendMessage({ type: 'DONE', meta: `Processed ${total} row(s). Sent ${sent}.` }).catch(() => { });
   isRunning = false;
   return true;
 }

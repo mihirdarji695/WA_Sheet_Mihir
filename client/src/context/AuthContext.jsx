@@ -7,13 +7,40 @@ export const useAuth = () => useContext(AuthContext);
 export const AuthProvider = ({ children }) => {
     const [user, setUser] = useState(null);
     const [loading, setLoading] = useState(true);
+    const [isExtensionInstalled, setIsExtensionInstalled] = useState(false);
 
     useEffect(() => {
         const userInfo = localStorage.getItem('userInfo');
         if (userInfo) {
-            setUser(JSON.parse(userInfo));
+            const parsedUser = JSON.parse(userInfo);
+            setUser(parsedUser);
+            // Broadcast token to extension
+            if (parsedUser.token) {
+                window.postMessage({ type: 'SHEETWA_AUTH_TOKEN', token: parsedUser.token }, '*');
+            }
         }
         setLoading(false);
+
+        // Extension detection logic
+        const checkExtension = () => {
+            if (document.body.getAttribute('data-sheetwa-extension-installed') === 'true') {
+                setIsExtensionInstalled(true);
+            }
+        };
+
+        checkExtension();
+
+        const observer = new MutationObserver((mutations) => {
+            mutations.forEach((mutation) => {
+                if (mutation.type === 'attributes' && mutation.attributeName === 'data-sheetwa-extension-installed') {
+                    checkExtension();
+                }
+            });
+        });
+
+        observer.observe(document.body, { attributes: true });
+
+        return () => observer.disconnect();
     }, []);
 
     const login = async (email, password) => {
@@ -29,6 +56,9 @@ export const AuthProvider = ({ children }) => {
             if (response.ok) {
                 localStorage.setItem('userInfo', JSON.stringify(data));
                 setUser(data);
+                if (data.token) {
+                    window.postMessage({ type: 'SHEETWA_AUTH_TOKEN', token: data.token }, '*');
+                }
                 return { success: true };
             } else {
                 return { success: false, message: data.message };
@@ -51,6 +81,9 @@ export const AuthProvider = ({ children }) => {
             if (response.ok) {
                 localStorage.setItem('userInfo', JSON.stringify(data));
                 setUser(data);
+                if (data.token) {
+                    window.postMessage({ type: 'SHEETWA_AUTH_TOKEN', token: data.token }, '*');
+                }
                 return { success: true };
             } else {
                 return { success: false, message: data.message };
@@ -66,7 +99,7 @@ export const AuthProvider = ({ children }) => {
     };
 
     return (
-        <AuthContext.Provider value={{ user, login, register, logout, loading }}>
+        <AuthContext.Provider value={{ user, login, register, logout, loading, isExtensionInstalled }}>
             {children}
         </AuthContext.Provider>
     );

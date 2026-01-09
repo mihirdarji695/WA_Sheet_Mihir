@@ -7,11 +7,26 @@
     "default_title": "Sheet_WA Sender",
     "default_popup": "popup.html"
   },
-  "permissions": ["tabs", "scripting", "storage"],
+  "permissions": [
+    "tabs",
+    "scripting",
+    "storage"
+  ],
   "host_permissions": [
-    "https://web.whatsapp.com/*"
+    "https://web.whatsapp.com/*",
+    "http://localhost:5000/*"
   ],
   "background": {
     "service_worker": "background.js"
-  }
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "http://localhost:*/*"
+      ],
+      "js": [
+        "content.js"
+      ]
+    }
+  ]
 }

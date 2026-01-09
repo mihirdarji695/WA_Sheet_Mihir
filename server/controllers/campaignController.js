@@ -1,6 +1,6 @@
 const Campaign = require('../models/Campaign');
 const mongoose = require('mongoose');
-const { campaigns } = require('../utils/mockData');
+const { campaigns, messages } = require('../utils/mockData');
 const { v4: uuidv4 } = require('uuid');
 
 exports.getCampaigns = async (req, res) => {
@@ -107,4 +107,42 @@ exports.updateCampaign = async (req, res) => {
     } catch (error) {
         res.status(404).json({ message: 'Campaign not found' });
     }
+};
+
+exports.logCampaignMessage = async (req, res) => {
+    const { phone, status, message, timestamp } = req.body;
+
+    // Store in mock messages or DB
+    // For now, we just push to mock messages array in memory
+    // In a real app, you'd save a MessageLog document
+
+    if (mongoose.connection.readyState !== 1) {
+        // Mock Mode
+        messages.push({
+            id: uuidv4(),
+            user: req.user._id,
+            phone,
+            status,
+            message,
+            timestamp: timestamp || new Date()
+        });
+        console.log(`[Mock Log] Message to ${phone}: ${status}`);
+        return res.json({ success: true });
+    }
+
+    // Real DB Implementation (Optional for this step if user is using mock)
+    // Here we would create a MessageLog model. 
+    // For now, let's just log to console.
+    console.log(`[DB Log] Message to ${phone}: ${status}`);
+    res.json({ success: true });
+};
+
+exports.getCampaignLogs = async (req, res) => {
+    // Mock Mode
+    if (mongoose.connection.readyState !== 1) {
+        const userMessages = messages.filter(m => m.user === req.user._id).sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+        return res.json(userMessages);
+    }
+    // Real DB - unimplemented for now, returning empty
+    res.json([]);
 };

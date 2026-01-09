@@ -20,12 +20,14 @@ const authRoutes = require('./routes/authRoutes');
 const connectionRoutes = require('./routes/connectionRoutes');
 const messageRoutes = require('./routes/messageRoutes');
 const usageRoutes = require('./routes/usageRoutes');
+const campaignRoutes = require('./routes/campaignRoutes');
 
 // Routes
 app.use('/api/auth', authRoutes);
 app.use('/api/connection', connectionRoutes);
 app.use('/api', messageRoutes);
 app.use('/api', usageRoutes);
+app.use('/api/campaigns', campaignRoutes);
 
 // Fail fast if critical secrets are missing
 if (!process.env.JWT_SECRET || process.env.JWT_SECRET.trim().length < 16) {
