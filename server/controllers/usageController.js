@@ -51,6 +51,41 @@ exports.createLog = async (req, res) => {
   }
 };
 
+exports.createBatchLogs = async (req, res) => {
+  const { logs } = req.body; // Expects array of log objects
+  if (!Array.isArray(logs) || logs.length === 0) {
+    return res.status(400).json({ message: 'logs array is required' });
+  }
+
+  const userId = req.user._id || req.user.id;
+
+  if (useMock()) {
+    if (!req.app.locals.usageLogs) req.app.locals.usageLogs = [];
+    const newLogs = logs.map(l => ({
+      _id: require('uuid').v4(),
+      user: userId,
+      ...l,
+      createdAt: new Date(),
+      updatedAt: new Date()
+    }));
+    req.app.locals.usageLogs.push(...newLogs);
+    return res.status(201).json({ ok: true, count: newLogs.length });
+  }
+
+  try {
+    const logDocs = logs.map(l => ({
+      user: userId,
+      ...l
+    }));
+    await UsageLog.insertMany(logDocs);
+    return res.status(201).json({ ok: true, count: logDocs.length });
+  } catch (e) {
+    console.error('createBatchLogs error', e);
+    return res.status(500).json({ ok: false });
+  }
+};
+
+
 exports.listLogs = async (req, res) => {
   const userId = req.user._id || req.user.id;
   if (useMock()) {
@@ -83,10 +118,12 @@ exports.stats = async (req, res) => {
     const [sentToday, failedToday, monthlyCount] = await Promise.all([
       UsageLog.countDocuments({ user: userId, status: 'sent', createdAt: { $gte: startOfDay } }),
       UsageLog.countDocuments({ user: userId, status: 'failed', createdAt: { $gte: startOfDay } }),
-      UsageLog.countDocuments({ user: userId, createdAt: {
-        $gte: new Date(today.getFullYear(), today.getMonth(), 1),
-        $lt: new Date(today.getFullYear(), today.getMonth() + 1, 1)
-      } })
+      UsageLog.countDocuments({
+        user: userId, createdAt: {
+          $gte: new Date(today.getFullYear(), today.getMonth(), 1),
+          $lt: new Date(today.getFullYear(), today.getMonth() + 1, 1)
+        }
+      })
     ]);
     return res.json({ sentToday, failedToday, monthlyCount });
   } catch (e) {
