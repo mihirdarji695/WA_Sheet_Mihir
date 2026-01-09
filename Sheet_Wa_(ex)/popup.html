@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sheet_WA Sender</title>
+  <style>
+    :root { color-scheme: light dark; }
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; margin: 0; padding: 16px; width: 320px; }
+    h1 { font-size: 18px; margin: 0 0 12px; }
+    .field { margin-bottom: 12px; }
+    label { display: block; font-size: 12px; margin-bottom: 6px; color: #666; }
+    input[type=file] { width: 100%; }
+    button { width: 100%; padding: 10px; font-weight: 600; border: none; border-radius: 6px; background: #25D366; color: #fff; cursor: pointer; }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    .status { margin-top: 12px; font-size: 13px; min-height: 18px; }
+    .meta { font-size: 12px; color: #666; margin-top: 6px; }
+  </style>
+</head>
+<body>
+  <h1>Sheet_WA Sender</h1>
+
+  <div class="field">
+    <label for="csvInput">Upload CSV (columns: phone/mobile/number, message)</label>
+    <input id="csvInput" type="file" accept=".csv" />
+  </div>
+
+  <div class="field">
+    <label for="template">Message template (optional)</label>
+    <textarea id="template" rows="3" placeholder="Hi {{name}}, {{message}}"></textarea>
+    <div class="meta">Use any CSV header as {{column}}. If empty, uses the row's message.</div>
+  </div>
+
+  <div class="field">
+    <label for="delayInput">Delay between messages (ms)</label>
+    <input id="delayInput" type="number" min="0" step="500" value="3000" />
+  </div>
+
+  <div class="field">
+    <label><input id="autoSendChk" type="checkbox" /> Auto-send and move to next</label>
+    <div class="meta">Tries to click WhatsApp's send button and then proceeds.</div>
+  </div>
+
+  <button id="startBtn" disabled>Start</button>
+
+  <div id="status" class="status">Waiting for CSV…</div>
+  <div id="meta" class="meta"></div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
