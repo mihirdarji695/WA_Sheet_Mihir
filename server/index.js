@@ -9,6 +9,7 @@ const app = express();
 const PORT = process.env.PORT || 5000;
 
 app.use(cors());
+app.use(require('helmet')());
 app.use(express.json());
 
 // Basic Route
@@ -27,7 +28,10 @@ app.use('/api/auth', authRoutes);
 app.use('/api/connection', connectionRoutes);
 app.use('/api', messageRoutes);
 app.use('/api', usageRoutes);
+app.use('/api', usageRoutes);
 app.use('/api/campaigns', campaignRoutes);
+app.use('/api/admin', require('./routes/adminRoutes'));
+
 
 // Fail fast if critical secrets are missing
 if (!process.env.JWT_SECRET || process.env.JWT_SECRET.trim().length < 16) {

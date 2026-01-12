@@ -1,0 +1,21 @@
+@reference "../../index.css";
+
+.container { @apply space-y-6; }
+.header { @apply flex items-center justify-between; }
+.headerTitle { @apply text-2xl font-bold text-gray-900; }
+.headerMeta { @apply text-sm text-gray-500; }
+
+.statsGrid { @apply grid gap-6 md:grid-cols-2 lg:grid-cols-4; }
+.card { @apply bg-white rounded-xl shadow-sm p-6 border border-gray-100; }
+.statHeader { @apply flex items-center justify-between; }
+.statLabel { @apply text-sm font-medium text-gray-500; }
+.statValue { @apply mt-2 text-3xl font-bold text-gray-900; }
+.statIconWrap { @apply p-3 rounded-lg; }
+.statIcon { @apply h-6 w-6 text-white; }
+.subtext { @apply mt-4 text-xs text-gray-500; }
+
+.chartsGrid { @apply grid gap-6 lg:grid-cols-2; }
+.chartCard { @apply bg-white rounded-xl shadow-sm p-6 border border-gray-100; }
+.chartTitle { @apply text-lg font-semibold text-gray-900 mb-4; }
+.plotArea { @apply h-80; }
+.plotCenter { @apply h-80 flex items-center justify-center; }

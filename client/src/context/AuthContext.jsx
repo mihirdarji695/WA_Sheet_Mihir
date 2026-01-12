@@ -59,7 +59,7 @@ export const AuthProvider = ({ children }) => {
                 if (data.token) {
                     window.postMessage({ type: 'SHEETWA_AUTH_TOKEN', token: data.token }, '*');
                 }
-                return { success: true };
+                return { success: true, user: data };
             } else {
                 return { success: false, message: data.message };
             }
